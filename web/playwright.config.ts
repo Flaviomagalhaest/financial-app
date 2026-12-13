@@ -13,6 +13,10 @@ export default defineConfig({
   // Um teste por vez: os testes dividem os usuários do Cognito falso e um deles derruba as
   // sessões de um usuário.
   workers: 1,
+  // No CI o teste que falha é repetido uma vez; o que só passa na repetição vira aviso no resumo do
+  // job (ADR 0026). Local não repete: a falha aparece de primeira.
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["list"], ["./e2e/resumo-flaky.ts"]] : "list",
   // A falha guarda o trace e o vídeo em test-results/, que o CI sobe como artefato (ticket 15 de
   // processo-do-repositorio): a falha intermitente deixa o material para o diagnóstico.
   use: { baseURL: "http://127.0.0.1:4173", trace: "retain-on-failure", video: "retain-on-failure" },

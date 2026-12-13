@@ -79,13 +79,15 @@ jobs:
           npm run synth
 
       - name: App, testes com navegador
+        id: navegador
         working-directory: web
         run: |
           npx playwright install --with-deps chromium
           npx playwright test
 
-      - name: App, trace e vídeo dos testes que falharam
-        if: failure()
+      # Sobe na falha e também quando um teste só passou na repetição (saída `flaky`, do reporter).
+      - name: App, trace e vídeo dos testes que falharam ou ficaram intermitentes
+        if: failure() || steps.navegador.outputs.flaky == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: testes-com-navegador

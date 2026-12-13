@@ -1,7 +1,7 @@
 # Repetição automática do teste de navegador, com aviso no resumo
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: —
 Skills: `implement`; apoio: `domain-modeling` (ADR), `run`
 Modelo recomendado: Sonnet
@@ -17,9 +17,10 @@ Registrar a decisão num ADR: uma repetição automática, com aviso no resumo e
 
 ## Checklist
 
-- [ ] A repetição vale só no CI; local continua sem repetição
-- [ ] O resumo do job lista os testes *flaky* como aviso
-- [ ] O artefato com trace e vídeo sobe também quando há *flaky*, não só na falha
+- [x] A repetição vale só no CI; local continua sem repetição
+- [x] O resumo do job lista os testes *flaky* como aviso
+- [x] O artefato com trace e vídeo sobe também quando há *flaky*, não só na falha
 - [ ] Conferido numa branch descartável (sem PR para merge) com um teste propositalmente intermitente: job verde, aviso no resumo, artefato presente; número da execução registrado aqui
-- [ ] ADR da repetição automática em `docs/adr/`
-- [ ] AGENTS.md diz o que fazer com o aviso de *flaky* (abrir ticket)
+  - Conferido só local (`CI=1`, teste que falha na 1ª tentativa): exit verde, `flaky` no resumo e `flaky=true` na saída; sem `CI` o teste falha sem repetir. Falta a execução no GitHub Actions: o `ci.yml` só dispara em PR e push na `main`, então precisa de PR descartável (não mesclado) com um teste intermitente. Ticket [232](232-conferir-repeticao-no-actions.md).
+- [x] ADR da repetição automática em `docs/adr/`
+- [x] AGENTS.md diz o que fazer com o aviso de *flaky* (abrir ticket)

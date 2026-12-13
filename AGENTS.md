@@ -39,6 +39,10 @@ Toda pendência conhecida, débito técnico, decisão de produto em aberto, valo
 
 **Todo ticket aberto traz `Skills:`, `Modelo recomendado:` e `Effort recomendado:`** nas linhas do topo, para o dono saber o que usar antes de abrir uma sessão nele. `Skills:` lista pelo nome as skills a invocar (para o tipo do ticket no mapa, as que o `## Notes` do mapa manda: `prototype`, `grilling` e `domain-modeling`, `research`) e as de apoio (`run`, `artifact-design`, `implement`, `tdd`...), e diz quando o ticket é HITL (precisa do dono). Ao criar um ticket, ao mudar o escopo ou ao reabri-lo, preencha ou confira os três; um ticket sem eles não está pronto.
 
+## Teste intermitente
+
+No CI, o teste de navegador que falha é repetido uma vez ([ADR 0026](docs/adr/0026-uma-repeticao-automatica-do-teste-de-navegador.md)). O que só passa na repetição deixa o job verde e aparece como aviso "Testes intermitentes" no resumo do job, com trace e vídeo no artefato `testes-com-navegador`. **A sessão que vê esse aviso abre o ticket do teste na mesma sessão** (`.scratch/<feature>/issues/NN-slug.md`, tipo `bug`, com o nome do teste e a execução). Nunca desligue, pule ou ponha em quarentena o teste para ficar verde.
+
 ## GitHub Projects espelha o tracker
 
 O projeto **Financial App** (https://github.com/users/Flaviomagalhaest/projects/3) mostra os tickets de `.scratch/` como um kanban. O repo continua sendo a fonte de verdade: o que vale é o arquivo do ticket. Cada ticket tem uma issue em `Flaviomagalhaest/financial-app`, e a issue entra no projeto. Sempre que uma sessão criar, alterar, reabrir ou fechar um ticket, ela atualiza a issue e a coluna **na mesma sessão**, antes de responder.
