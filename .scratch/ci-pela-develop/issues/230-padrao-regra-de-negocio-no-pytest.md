@@ -1,7 +1,7 @@
 # Padrão "regra de negócio no pytest" na revisão
 
 Type: task
-Status: ready-for-agent
+Status: resolved
 Blocked by: —
 Skills: `writing-for-agents`; apoio: `code-review`
 Modelo recomendado: Sonnet
@@ -15,5 +15,5 @@ O padrão entra nas fontes de padrões que a `code-review` lê: regra de negóci
 
 ## Checklist
 
-- [ ] Padrão escrito onde a `code-review` procura os padrões do repo
-- [ ] Exemplo curto do que vai para o pytest e do que fica no navegador
+- [x] Padrão escrito onde a `code-review` procura os padrões do repo
+- [x] Exemplo curto do que vai para o pytest e do que fica no navegador
