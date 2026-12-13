@@ -1,7 +1,7 @@
 # Repetição automática do teste de navegador, com aviso no resumo
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: —
 Skills: `implement`; apoio: `domain-modeling` (ADR), `run`
 Modelo recomendado: Sonnet
