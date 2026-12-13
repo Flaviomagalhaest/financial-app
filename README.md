@@ -41,7 +41,7 @@ scripts/usuarios-do-app.sh listar prod
 (cd web && npm run typecheck && npx playwright test)   # sobe Cognito falso, API e app; o teste desliga a rede
 ```
 
-O pytest roda em paralelo (`pytest-xdist`, `-n auto`). Cada teste ganha um banco só dele, copiado de um banco-modelo migrado uma vez por processo (`CREATE DATABASE ... TEMPLATE`), então o usuário de `DATABASE_URL` precisa poder criar bancos e o banco dela precisa ter `financial_app` no nome. Teste que confere o caminho das migrations pede `database_url_vazio` (banco sem migration); os outros, `database_url`. Parâmetro de teste não pode ter valor aleatório (o xdist exige a mesma coleta em todos os workers).
+O pytest roda em paralelo (`pytest-xdist`, `-n auto`). Cada teste ganha um banco só dele, copiado de um banco-modelo migrado uma vez por processo (`CREATE DATABASE ... TEMPLATE`), então o usuário de `DATABASE_URL` precisa poder criar bancos e o banco dela precisa ter `financial_app` no nome. Teste que confere o caminho das migrations pede `database_url_vazio` (banco sem migration); os outros, `database_url`. Parâmetro de teste não pode ter valor aleatório (o xdist exige a mesma coleta em todos os workers). Se o pytest for morto no meio, sobram bancos `financial_app_t*`/`financial_app_modelo_*`: apague com `DROP DATABASE`.
 
 O CI (`.github/workflows/ci.yml`) roda lint, testes, o contrato e o build com um Postgres em container.
 

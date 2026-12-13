@@ -1,7 +1,7 @@
 # pytest mais rápido
 
 Type: task
-Status: resolved
+Status: claimed
 Blocked by: —
 Skills: `implement`, `tdd`; apoio: `diagnosing-bugs` (para medir)
 Modelo recomendado: Sonnet
@@ -32,5 +32,7 @@ Postgres local 16, 4 núcleos, 943 testes. As mesmas 12 falhas aparecem antes e 
 ## O que mudou
 
 - `tests/conftest.py`: `database_url` devolve um banco só do teste, cópia do modelo migrado; `database_url_vazio` entrega um banco sem migration para quem confere o caminho das migrations (`test_saude`, `test_formato_do_backup`, `test_lambda`). `DATABASE_URL` do ambiente aponta para o banco do teste (a linha de comando de `restauracao` a lê). O banco é apagado ao fim, com `FORCE`.
-- `tests/test_isolamento_do_banco.py`: o par que suja dados e esquema e confere que o seguinte vem limpo.
+- `tests/test_isolamento_do_banco.py`: suja dados e esquema do banco do teste e confere que um banco novo vem limpo e migrado.
 - `pyproject.toml`: `pytest-xdist` e `addopts = "-n auto"`. `tests/test_lancamentos.py`: id fixo no parametrize (UUID aleatório quebra a coleta do xdist).
+
+Fica `claimed` até o tempo do passo no CI ser anotado (antes: ~5,5 min segundo a spec). Sobra de bancos `financial_app_t<pid>_*` só se o processo for morto no meio; apague com `DROP DATABASE`.

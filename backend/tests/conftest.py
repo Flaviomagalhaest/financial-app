@@ -22,6 +22,7 @@ def emissor() -> Emissor:
 
 # Os testes trocam `psycopg.connect` (falhar_ao_confirmar); criar e apagar bancos usa a original.
 _conectar_de_verdade = psycopg.connect
+_contador = itertools.count()
 
 
 def _url_do_banco(url: str, nome: str) -> str:
@@ -29,11 +30,16 @@ def _url_do_banco(url: str, nome: str) -> str:
     return urlunsplit(partes._replace(path=f"/{nome}"))
 
 
-def _recusar_banco_que_nao_e_de_teste(conn: psycopg.Connection) -> str:
+def _executar_no_servidor(url_base: str, *comandos: str) -> None:
+    with _conectar_de_verdade(url_base, autocommit=True) as conn:
+        for comando in comandos:
+            conn.execute(comando)
+
+
+def _recusar_banco_que_nao_e_de_teste(conn: psycopg.Connection) -> None:
     banco = conn.execute("SELECT current_database()").fetchone()[0]
     if "financial_app" not in banco:
         pytest.fail(f"recusado: os testes criam e apagam bancos e '{banco}' não parece de teste")
-    return banco
 
 
 @pytest.fixture(scope="session")
@@ -50,13 +56,12 @@ def _url_base() -> str:
 def _banco_modelo(_url_base: str) -> str:
     """Banco com as migrations aplicadas uma vez; cada teste ganha uma cópia dele."""
     nome = f"financial_app_modelo_{os.getpid()}"
-    with _conectar_de_verdade(_url_base, autocommit=True) as conn:
-        conn.execute(f"DROP DATABASE IF EXISTS {nome} WITH (FORCE)")
-        conn.execute(f"CREATE DATABASE {nome}")
+    _executar_no_servidor(
+        _url_base, f"DROP DATABASE IF EXISTS {nome} WITH (FORCE)", f"CREATE DATABASE {nome}"
+    )
     aplicar_migrations(_url_do_banco(_url_base, nome))
     yield nome
-    with _conectar_de_verdade(_url_base, autocommit=True) as conn:
-        conn.execute(f"DROP DATABASE IF EXISTS {nome} WITH (FORCE)")
+    _executar_no_servidor(_url_base, f"DROP DATABASE IF EXISTS {nome} WITH (FORCE)")
 
 
 @contextmanager
@@ -64,16 +69,11 @@ def _banco_proprio(url_base: str, modelo: str | None):
     """Um banco só do teste, copiado de `modelo` (ou vazio), apagado ao fim."""
     nome = f"financial_app_t{os.getpid()}_{next(_contador)}"
     modelo_sql = f" TEMPLATE {modelo}" if modelo else ""
-    with _conectar_de_verdade(url_base, autocommit=True) as conn:
-        conn.execute(f"CREATE DATABASE {nome}{modelo_sql}")
+    _executar_no_servidor(url_base, f"CREATE DATABASE {nome}{modelo_sql}")
     try:
         yield _url_do_banco(url_base, nome)
     finally:
-        with _conectar_de_verdade(url_base, autocommit=True) as conn:
-            conn.execute(f"DROP DATABASE IF EXISTS {nome} WITH (FORCE)")
-
-
-_contador = itertools.count()
+        _executar_no_servidor(url_base, f"DROP DATABASE IF EXISTS {nome} WITH (FORCE)")
 
 
 @pytest.fixture
