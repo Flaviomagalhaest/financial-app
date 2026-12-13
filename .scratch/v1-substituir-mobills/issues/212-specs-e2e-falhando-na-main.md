@@ -1,7 +1,7 @@
 # Seis specs e2e de parcelamento e recorrência falham na main
 
 Type: bug
-Status: ready-for-agent
+Status: claimed
 Blocked by: —
 Skills: `diagnosing-bugs`, `tdd`, `run`
 Modelo recomendado: Sonnet
