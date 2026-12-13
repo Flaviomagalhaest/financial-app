@@ -1,7 +1,7 @@
 # Padrão "regra de negócio no pytest" na revisão
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: —
 Skills: `writing-for-agents`; apoio: `code-review`
 Modelo recomendado: Sonnet
