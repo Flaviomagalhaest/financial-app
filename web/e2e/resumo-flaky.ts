@@ -1,5 +1,5 @@
 import { appendFileSync } from "node:fs";
-import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
+import type { Reporter, TestCase } from "@playwright/test/reporter";
 
 // Reporter do CI (ADR 0026): o teste que falhou e só passou na repetição deixa o job verde, mas
 // vira aviso no resumo do job e liga a saída `flaky`, que manda o trace e o vídeo para o artefato.
@@ -7,7 +7,7 @@ import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 export default class ResumoFlaky implements Reporter {
   private flaky: string[] = [];
 
-  onTestEnd(teste: TestCase, _resultado: TestResult) {
+  onTestEnd(teste: TestCase) {
     const nome = teste.titlePath().filter(Boolean).join(" › ");
     if (teste.outcome() === "flaky" && !this.flaky.includes(nome))
       this.flaky.push(nome);
