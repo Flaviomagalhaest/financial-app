@@ -256,6 +256,8 @@ export function TelaDeLancamento({ id, favoritoId, estornoDe, creditoNoCartao, t
     }
     // O que cabe no estorno depende dos ligados (as outras parcelas e os estornos delas), lidos do servidor com internet.
     if (lendoLigados) return;
+    // O total do parcelamento limita o restante da parcela: sem a lista dele, o valor sairia o da parcela e não se refaz.
+    if (compra.parcelamento_id && !parcelamentos) return;
     setErro("");
     setEstornoAplicado(true);
     const parteId = (compra.partes?.find((p) => restanteDaParte(compra, p.id, indice, novoId) > 0) ?? compra.partes?.[0])?.id ?? null;
@@ -263,7 +265,7 @@ export function TelaDeLancamento({ id, favoritoId, estornoDe, creditoNoCartao, t
     setContaId(compra.conta_id);
     setData(hoje());
     preencherEstorno(compra, parteId, false);
-  }, [estornoDe, estornoAplicado, compra, indice, foraDoAparelho, novoId, lendoLigados]);
+  }, [estornoDe, estornoAplicado, compra, indice, foraDoAparelho, novoId, lendoLigados, parcelamentos]);
 
   // O crédito avulso novo abre no cartão da fatura de onde se veio. Preenche uma vez só.
   useEffect(() => {
