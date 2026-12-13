@@ -35,9 +35,10 @@ def evento_da_http_api(metodo: str, caminho: str) -> dict:
     }
 
 
-def test_lambda_responde_a_saude_pela_http_api(database_url: str, monkeypatch: pytest.MonkeyPatch):
-    aplicar_migrations(database_url)
-    monkeypatch.setenv("DATABASE_URL", database_url)
+def test_lambda_responde_a_saude_pela_http_api(
+    database_url_vazio: str, monkeypatch: pytest.MonkeyPatch
+):
+    aplicar_migrations(database_url_vazio)
     from app.lambda_handler import handler
 
     resposta = handler(evento_da_http_api("GET", "/api/saude"), None)

@@ -180,6 +180,10 @@ def test_editar_para_um_lancamento_invalido_mantem_o_que_estava(casal: Casal):
     assert visto["categoria_ids"] == [alimentacao]
 
 
+# Fixo: o xdist exige que todos os workers coletem os mesmos nomes de teste.
+ID_QUALQUER = "00000000-0000-4000-8000-000000000001"
+
+
 @pytest.mark.parametrize(
     "metodo, caminho",
     [
@@ -189,10 +193,10 @@ def test_editar_para_um_lancamento_invalido_mantem_o_que_estava(casal: Casal):
         ("POST", "/api/categorias"),
         ("GET", "/api/lancamentos"),
         ("POST", "/api/lancamentos"),
-        ("PATCH", f"/api/lancamentos/{uuid4()}"),
-        ("DELETE", f"/api/lancamentos/{uuid4()}"),
+        ("PATCH", f"/api/lancamentos/{ID_QUALQUER}"),
+        ("DELETE", f"/api/lancamentos/{ID_QUALQUER}"),
         ("POST", "/api/lancamentos/lote"),
-        ("POST", f"/api/lancamentos/{uuid4()}/confirmar"),
+        ("POST", f"/api/lancamentos/{ID_QUALQUER}/confirmar"),
     ],
 )
 def test_sem_login_nada_de_lancamentos(client: TestClient, metodo: str, caminho: str):
