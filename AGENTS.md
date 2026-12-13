@@ -14,7 +14,7 @@ Layout single-context (um `GLOSSARY.md` e `docs/adr/` na raiz). Veja `docs/agent
 
 ### Padrões de teste
 
-Regra de negócio nova vai para o pytest; teste novo de navegador só para o que só a tela mostra. Veja `docs/agents/padroes-de-teste.md`.
+Ao escrever ou revisar teste novo (pytest ou navegador): `docs/agents/padroes-de-teste.md`.
 
 ## Ao começar, mova o card para DOING
 
