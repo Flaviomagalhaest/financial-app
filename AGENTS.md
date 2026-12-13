@@ -12,6 +12,10 @@ Papéis padrão (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-hum
 
 Layout single-context (um `GLOSSARY.md` e `docs/adr/` na raiz). Veja `docs/agents/domain.md`.
 
+### Padrões de teste
+
+Regra de negócio nova vai para o pytest; teste novo de navegador só para o que só a tela mostra. Veja `docs/agents/padroes-de-teste.md`.
+
 ## Ao começar, mova o card para DOING
 
 O card só vai para DOING quando um push muda a linha `Status:` do ticket para `claimed` (o workflow lê o arquivo, não a conversa). Sessão que só trabalha e empurra no fim deixa o card em TODO ou WAITING durante todo o trabalho. Por isso, **toda sessão que começa a trabalhar num ticket, antes de qualquer outra coisa (antes de ler código ou editar arquivos; é o passo zero, e a main só preserva o DOING porque ele chegou ao GitHub)**:
