@@ -1,7 +1,7 @@
 # Seis specs e2e de parcelamento e recorrência falham na main
 
 Type: bug
-Status: claimed
+Status: resolved
 Blocked by: —
 Skills: `diagnosing-bugs`, `tdd`, `run`
 Modelo recomendado: Sonnet
@@ -21,5 +21,14 @@ Sintomas vistos: o cabeçalho "Histórico" não aparece depois de lançar a comp
 
 ## Checklist
 
-- [ ] Causa achada (data, dado de teste ou regressão) e dita aqui
-- [ ] As seis specs verdes na `main`
+- [x] Causa achada (data, dado de teste ou regressão) e dita aqui
+- [x] As seis specs verdes na `main` (conferido na branch, banco limpo, 60 specs de estorno/parcelamento/recorrência/janela verdes)
+
+## Causa (13/12/2026)
+
+Na rodada de hoje só duas das seis ainda falhavam; as outras quatro passam (não dependiam da data, eram intermitentes ou foram consertadas por outra mudança). Não é a data de hoje.
+
+- `janela-do-aparelho.spec.ts:220`: **regressão real no app**. `TelaDeLancamento` preenche o estorno uma vez só e disparava antes de `useParcelamentos` chegar; sem o total do parcelamento, o restante da parcela saía o valor dela (R$ 100,00, não R$ 50,00) e não se refazia. Corrigido esperando a lista de parcelamentos quando a compra é parcela.
+- `estorno-de-parte-e-parcelas.spec.ts:77`: **spec frágil**. O `toHaveCount(0)` de "Estornar" passava antes de o menu ⋯ abrir (fechado, os itens nem existem), o Esc chegava antes do `useEffect` do menu e ele ficava aberto por cima da parcela seguinte. O spec agora espera o menu abrir e fechar.
+- As outras quatro (`parcelamento.spec.ts:249`, `partes-na-compra-parcelada.spec.ts:77`, `recorrencia-mudar.spec.ts:278` e `:336`) passaram sem mudança, em banco limpo. Num banco que já rodou outras specs elas e a 77 acumulam dados; rodar com o banco zerado.
+

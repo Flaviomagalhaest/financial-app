@@ -113,8 +113,13 @@ test("estorna todas as parcelas num estorno só, ligado ao parcelamento, que con
   // Não sobra nada: nenhuma parcela oferece mais "Estornar".
   for (const menu of await page.getByLabel(`Mais ações ${compra}`).all()) {
     await menu.click();
-    await expect(page.getByRole("link", { name: `Estornar ${compra}` })).toHaveCount(0);
+    // Fechado, o menu nem tem itens: sem esperar que ele abra, a ausência de "Estornar" é vácua e o Esc
+    // chega antes de o menu registrar o fechamento, deixando-o aberto por cima da parcela seguinte.
+    const itens = menu.locator("xpath=..").getByRole("group");
+    await expect(itens).toBeVisible();
+    await expect(itens.getByRole("link", { name: `Estornar ${compra}` })).toHaveCount(0);
     await page.keyboard.press("Escape");
+    await expect(itens).toBeHidden();
   }
 });
 
