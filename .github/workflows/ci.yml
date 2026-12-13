@@ -24,8 +24,10 @@ env:
   AWS_CONTA: "000000000000"
   EMAIL_DO_DONO: ci@example.com
 
+# Nomes estáveis dos checks (a proteção das branches se refere a eles): backend,
+# contrato-app-infra e navegador. Rodam em paralelo.
 jobs:
-  verificar:
+  backend:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -59,9 +61,22 @@ jobs:
           uv run ruff format --check .
           uv run pytest
 
+  contrato-app-infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            infra/package-lock.json
+
       - name: Contrato, OpenAPI e tipos em dia
         run: |
-          (cd backend && uv run python gerar_openapi.py)
+          (cd backend && uv sync && uv run python gerar_openapi.py)
           (cd web && npm ci && npm run gerar-tipos)
           git diff --exit-code -- openapi.json web/src/api/schema.d.ts \
             || { echo "::error::OpenAPI ou tipos desatualizados: rode backend/gerar_openapi.py e npm run gerar-tipos (web)"; exit 1; }
@@ -78,11 +93,59 @@ jobs:
           npm run typecheck
           npm run synth
 
-      - name: App, testes com navegador
+  navegador:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: financial_app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            infra/package-lock.json
+
+      - name: Backend, dependências (o servidor dos testes sobe com uv run)
+        working-directory: backend
+        run: uv sync
+
+      - name: App, dependências
+        working-directory: web
+        run: npm ci
+
+      - name: Chromium do Playwright em cache
+        id: cache-chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+
+      - name: Chromium, instalação
         working-directory: web
         run: |
-          npx playwright install --with-deps chromium
-          npx playwright test
+          if [ "${{ steps.cache-chromium.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: App, testes com navegador
+        working-directory: web
+        run: npx playwright test
 
       - name: App, trace e vídeo dos testes que falharam
         if: failure()

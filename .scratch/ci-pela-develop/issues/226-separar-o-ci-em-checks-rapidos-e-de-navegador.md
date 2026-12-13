@@ -1,7 +1,7 @@
 # Separar o CI em checks rápidos e de navegador
 
 Type: task
-Status: ready-for-agent
+Status: claimed
 Blocked by: —
 Skills: `implement`
 Modelo recomendado: Sonnet
