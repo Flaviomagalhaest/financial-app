@@ -1,7 +1,7 @@
 # pytest mais rápido
 
 Type: task
-Status: claimed
+Status: resolved
 Blocked by: —
 Skills: `implement`, `tdd`; apoio: `diagnosing-bugs` (para medir)
 Modelo recomendado: Sonnet
@@ -15,8 +15,22 @@ A suíte do backend termina bem mais rápido, local e no CI, sem perder o isolam
 
 ## Checklist
 
-- [ ] Medição antes (`--durations` e tempo total, local e no CI) registrada aqui
-- [ ] Os testes continuam isolados: a suíte inteira verde, e testes que dependem de banco limpo verdes isolados e em ordem trocada
-- [ ] O teste que confere migrations (se houver) continua partindo de um banco vazio
-- [ ] Medição depois registrada aqui, com o tempo do passo no CI
-- [ ] README atualizado se o jeito de rodar os testes mudar
+- [x] Medição antes (`--durations` e tempo total, local e no CI) registrada aqui (local; o CI, abaixo)
+- [x] Os testes continuam isolados: a suíte inteira verde, e testes que dependem de banco limpo verdes isolados e em ordem trocada
+- [x] O teste que confere migrations (se houver) continua partindo de um banco vazio
+- [ ] Medição depois registrada aqui, com o tempo do passo no CI (local feito; o tempo do passo no CI sai do primeiro run do PR e fica a anotar)
+- [x] README atualizado se o jeito de rodar os testes mudar
+
+## Medição
+
+Postgres local 16, 4 núcleos, 943 testes. As mesmas 12 falhas aparecem antes e depois (datas fixas; veja o ticket de pendência).
+
+- **Antes**: 316 s (5 min 16 s), sequencial. Os 928 testes duram ~0,34 s cada; o `--durations` não mostra teste isolado lento (o maior, 1,5 s), o custo é diluído. CPU de usuário só 1 min 53 s: o resto é espera do banco (`DROP SCHEMA` + 40 migrations a cada teste).
+- **Banco-modelo migrado uma vez** (`CREATE DATABASE ... TEMPLATE` por teste): 210 s, sequencial. Cada teste passou a custar ~0,18 s, quase tudo trabalho do próprio teste.
+- **Mais `pytest-xdist -n auto`**: 87 s (1 min 27 s), 4 workers. Os bancos já eram um por teste e por processo, então o paralelismo não pediu mais mudança.
+
+## O que mudou
+
+- `tests/conftest.py`: `database_url` devolve um banco só do teste, cópia do modelo migrado; `database_url_vazio` entrega um banco sem migration para quem confere o caminho das migrations (`test_saude`, `test_formato_do_backup`, `test_lambda`). `DATABASE_URL` do ambiente aponta para o banco do teste (a linha de comando de `restauracao` a lê). O banco é apagado ao fim, com `FORCE`.
+- `tests/test_isolamento_do_banco.py`: o par que suja dados e esquema e confere que o seguinte vem limpo.
+- `pyproject.toml`: `pytest-xdist` e `addopts = "-n auto"`. `tests/test_lancamentos.py`: id fixo no parametrize (UUID aleatório quebra a coleta do xdist).

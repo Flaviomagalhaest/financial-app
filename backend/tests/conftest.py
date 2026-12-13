@@ -1,4 +1,7 @@
+import itertools
 import os
+from contextlib import contextmanager
+from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
 import psycopg.errors
@@ -17,31 +20,87 @@ def emissor() -> Emissor:
     return Emissor()
 
 
-@pytest.fixture
-def database_url() -> str:
+# Os testes trocam `psycopg.connect` (falhar_ao_confirmar); criar e apagar bancos usa a original.
+_conectar_de_verdade = psycopg.connect
+
+
+def _url_do_banco(url: str, nome: str) -> str:
+    partes = urlsplit(url)
+    return urlunsplit(partes._replace(path=f"/{nome}"))
+
+
+def _recusar_banco_que_nao_e_de_teste(conn: psycopg.Connection) -> str:
+    banco = conn.execute("SELECT current_database()").fetchone()[0]
+    if "financial_app" not in banco:
+        pytest.fail(f"recusado: os testes criam e apagam bancos e '{banco}' não parece de teste")
+    return banco
+
+
+@pytest.fixture(scope="session")
+def _url_base() -> str:
     url = os.environ.get("DATABASE_URL")
     if not url:
         pytest.fail("DATABASE_URL não definida: veja o README (scripts/postgres-local.sh)")
-    with psycopg.connect(url, autocommit=True) as conn:
-        banco = conn.execute("SELECT current_database()").fetchone()[0]
-        if "financial_app" not in banco:
-            pytest.fail(f"recusado: os testes apagam o schema e '{banco}' não parece de teste")
-        conn.execute("DROP SCHEMA public CASCADE")
-        conn.execute("CREATE SCHEMA public")
+    with _conectar_de_verdade(url, autocommit=True) as conn:
+        _recusar_banco_que_nao_e_de_teste(conn)
     return url
+
+
+@pytest.fixture(scope="session")
+def _banco_modelo(_url_base: str) -> str:
+    """Banco com as migrations aplicadas uma vez; cada teste ganha uma cópia dele."""
+    nome = f"financial_app_modelo_{os.getpid()}"
+    with _conectar_de_verdade(_url_base, autocommit=True) as conn:
+        conn.execute(f"DROP DATABASE IF EXISTS {nome} WITH (FORCE)")
+        conn.execute(f"CREATE DATABASE {nome}")
+    aplicar_migrations(_url_do_banco(_url_base, nome))
+    yield nome
+    with _conectar_de_verdade(_url_base, autocommit=True) as conn:
+        conn.execute(f"DROP DATABASE IF EXISTS {nome} WITH (FORCE)")
+
+
+@contextmanager
+def _banco_proprio(url_base: str, modelo: str | None):
+    """Um banco só do teste, copiado de `modelo` (ou vazio), apagado ao fim."""
+    nome = f"financial_app_t{os.getpid()}_{next(_contador)}"
+    modelo_sql = f" TEMPLATE {modelo}" if modelo else ""
+    with _conectar_de_verdade(url_base, autocommit=True) as conn:
+        conn.execute(f"CREATE DATABASE {nome}{modelo_sql}")
+    try:
+        yield _url_do_banco(url_base, nome)
+    finally:
+        with _conectar_de_verdade(url_base, autocommit=True) as conn:
+            conn.execute(f"DROP DATABASE IF EXISTS {nome} WITH (FORCE)")
+
+
+_contador = itertools.count()
+
+
+@pytest.fixture
+def database_url(_url_base: str, _banco_modelo: str, monkeypatch: pytest.MonkeyPatch) -> str:
+    """Banco só deste teste, já migrado (cópia do modelo); `DATABASE_URL` aponta para ele."""
+    with _banco_proprio(_url_base, _banco_modelo) as url:
+        monkeypatch.setenv("DATABASE_URL", url)
+        yield url
+
+
+@pytest.fixture
+def database_url_vazio(_url_base: str, monkeypatch: pytest.MonkeyPatch) -> str:
+    """Banco só deste teste, sem nenhuma migration: para quem confere o caminho das migrations."""
+    with _banco_proprio(_url_base, None) as url:
+        monkeypatch.setenv("DATABASE_URL", url)
+        yield url
 
 
 @pytest.fixture
 def client(database_url: str, emissor: Emissor, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("PESSOAS", '{"flavio": "Flávio", "esposa": "Fulana"}')
-    aplicar_migrations(database_url)
     return TestClient(create_app(database_url, verificador=emissor.verificador()))
 
 
 @pytest.fixture
 def banco_ficticio(database_url: str):
     """Banco migrado com o exemplo fictício do backup (tests/exemplo_ficticio.py)."""
-    aplicar_migrations(database_url)
     with psycopg.connect(database_url, autocommit=True) as conn:
         criar_exemplo_ficticio(conn)
         yield conn

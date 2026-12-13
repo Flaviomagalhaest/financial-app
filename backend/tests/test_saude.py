@@ -20,10 +20,10 @@ def test_saude_diz_que_o_banco_esta_fora_quando_nao_conecta():
     assert resposta.status_code == 503
 
 
-def test_migrations_reaplicadas_nao_repetem(database_url: str):
-    aplicar_migrations(database_url)
-    aplicar_migrations(database_url)
+def test_migrations_reaplicadas_nao_repetem(database_url_vazio: str):
+    aplicar_migrations(database_url_vazio)
+    aplicar_migrations(database_url_vazio)
 
-    with psycopg.connect(database_url) as conn:
+    with psycopg.connect(database_url_vazio) as conn:
         total = conn.execute("SELECT count(*) FROM controle_de_migrations").fetchone()[0]
     assert total == len(list(PASTA.glob("*.sql")))
