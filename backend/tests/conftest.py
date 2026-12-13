@@ -1,6 +1,7 @@
 import itertools
 import os
 from contextlib import contextmanager
+from typing import NamedTuple
 from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
@@ -52,24 +53,93 @@ def _url_base() -> str:
     return url
 
 
-@pytest.fixture(scope="session")
-def _banco_modelo(_url_base: str) -> str:
-    """Banco com as migrations aplicadas uma vez; cada teste ganha uma cópia dele."""
-    nome = f"financial_app_modelo_{os.getpid()}"
+_ASSINATURA_DO_ESQUEMA = """
+SELECT md5(coalesce(string_agg(x, ',' ORDER BY x), '')) FROM (
+  SELECT table_name || '.' || column_name || ':' || data_type || ':' || is_nullable AS x
+    FROM information_schema.columns WHERE table_schema = 'public'
+  UNION ALL SELECT indexdef FROM pg_indexes WHERE schemaname = 'public'
+  UNION ALL SELECT conrelid::regclass::text || conname
+    FROM pg_constraint WHERE connamespace = 'public'::regnamespace
+  UNION ALL SELECT proname FROM pg_proc WHERE pronamespace = 'public'::regnamespace
+) t
+"""
+
+
+class BancosDoProcesso(NamedTuple):
+    """Um banco-modelo migrado e o banco de trabalho deste processo, copiado dele."""
+
+    url_base: str
+    modelo: str
+    trabalho: str
+    assinatura: str
+
+    @property
+    def url(self) -> str:
+        return _url_do_banco(self.url_base, self.trabalho)
+
+
+def _recriar_banco_de_trabalho(bancos: BancosDoProcesso) -> None:
     _executar_no_servidor(
-        _url_base, f"DROP DATABASE IF EXISTS {nome} WITH (FORCE)", f"CREATE DATABASE {nome}"
+        bancos.url_base,
+        f"DROP DATABASE IF EXISTS {bancos.trabalho} WITH (FORCE)",
+        f"CREATE DATABASE {bancos.trabalho} TEMPLATE {bancos.modelo}",
     )
-    aplicar_migrations(_url_do_banco(_url_base, nome))
-    yield nome
-    _executar_no_servidor(_url_base, f"DROP DATABASE IF EXISTS {nome} WITH (FORCE)")
+
+
+def deixar_limpo(bancos: BancosDoProcesso) -> str:
+    """Zera os dados do banco de trabalho (TRUNCATE, barato) e devolve a URL dele.
+
+    Se um teste mudou o esquema, ou se algo segura um lock, o banco é refeito a partir do modelo
+    (DROP DATABASE força um checkpoint: caro, então só nesses casos).
+    """
+    try:
+        with _conectar_de_verdade(bancos.url, autocommit=True) as conn:
+            conn.execute("SET lock_timeout = '5s'")
+            tabelas = [
+                f'"{linha[0]}"'
+                for linha in conn.execute(
+                    "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
+                    " AND tablename <> 'controle_de_migrations'"
+                )
+            ]
+            conn.execute(f"TRUNCATE {', '.join(tabelas)} RESTART IDENTITY CASCADE")
+            assinatura = conn.execute(_ASSINATURA_DO_ESQUEMA).fetchone()[0]
+    except psycopg.errors.LockNotAvailable:
+        assinatura = None
+    if assinatura != bancos.assinatura:
+        _recriar_banco_de_trabalho(bancos)
+    return bancos.url
+
+
+@pytest.fixture(scope="session")
+def bancos_do_processo(_url_base: str):
+    pid = os.getpid()
+    modelo, trabalho = f"financial_app_modelo_{pid}", f"financial_app_w{pid}"
+    _executar_no_servidor(
+        _url_base,
+        f"DROP DATABASE IF EXISTS {trabalho} WITH (FORCE)",
+        f"DROP DATABASE IF EXISTS {modelo} WITH (FORCE)",
+        f"CREATE DATABASE {modelo}",
+    )
+    url_modelo = _url_do_banco(_url_base, modelo)
+    aplicar_migrations(url_modelo)
+    with _conectar_de_verdade(url_modelo) as conn:
+        assinatura = conn.execute(_ASSINATURA_DO_ESQUEMA).fetchone()[0]
+    bancos = BancosDoProcesso(_url_base, modelo, trabalho, assinatura)
+    _recriar_banco_de_trabalho(bancos)
+    yield bancos
+    _executar_no_servidor(
+        _url_base,
+        f"DROP DATABASE IF EXISTS {trabalho} WITH (FORCE)",
+        f"DROP DATABASE IF EXISTS {modelo} WITH (FORCE)",
+    )
 
 
 @contextmanager
-def _banco_proprio(url_base: str, modelo: str | None):
-    """Um banco só do teste, copiado de `modelo` (ou vazio), apagado ao fim."""
+def _banco_vazio(url_base: str):
+    """Um banco só do teste, sem migration, apagado ao fim."""
     nome = f"financial_app_t{os.getpid()}_{next(_contador)}"
-    modelo_sql = f" TEMPLATE {modelo}" if modelo else ""
-    _executar_no_servidor(url_base, f"CREATE DATABASE {nome}{modelo_sql}")
+    _executar_no_servidor(url_base, f"CREATE DATABASE {nome}")
     try:
         yield _url_do_banco(url_base, nome)
     finally:
@@ -77,17 +147,17 @@ def _banco_proprio(url_base: str, modelo: str | None):
 
 
 @pytest.fixture
-def database_url(_url_base: str, _banco_modelo: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    """Banco só deste teste, já migrado (cópia do modelo); `DATABASE_URL` aponta para ele."""
-    with _banco_proprio(_url_base, _banco_modelo) as url:
-        monkeypatch.setenv("DATABASE_URL", url)
-        yield url
+def database_url(bancos_do_processo: BancosDoProcesso, monkeypatch: pytest.MonkeyPatch) -> str:
+    """Banco migrado e sem dados, só deste teste; `DATABASE_URL` aponta para ele."""
+    url = deixar_limpo(bancos_do_processo)
+    monkeypatch.setenv("DATABASE_URL", url)
+    return url
 
 
 @pytest.fixture
 def database_url_vazio(_url_base: str, monkeypatch: pytest.MonkeyPatch) -> str:
     """Banco só deste teste, sem nenhuma migration: para quem confere o caminho das migrations."""
-    with _banco_proprio(_url_base, None) as url:
+    with _banco_vazio(_url_base) as url:
         monkeypatch.setenv("DATABASE_URL", url)
         yield url
 
