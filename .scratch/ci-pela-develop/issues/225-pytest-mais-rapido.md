@@ -35,6 +35,6 @@ Postgres local 16, 4 núcleos, 943 testes. As mesmas 12 falhas aparecem antes e 
 - `tests/test_isolamento_do_banco.py`: cobre dados zerados, esquema mexido que volta ao do modelo e lock preso por conexão esquecida.
 - `pyproject.toml`: `pytest-xdist` e `addopts = "-n auto"`. `tests/test_lancamentos.py`: id fixo no parametrize (UUID aleatório quebra a coleta do xdist).
 
-- **CI (PR 598), versão final**: a anotar após o primero run verde dos testes.
+- **CI (PR 598), versão final**: a anotar após o próximo run do PR.
 
 Também ficou fora: sobra de bancos Sobra de bancos `financial_app_t<pid>_*` só se o processo for morto no meio; apague com `DROP DATABASE`.
