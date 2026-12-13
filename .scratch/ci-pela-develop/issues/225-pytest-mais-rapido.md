@@ -1,7 +1,7 @@
 # pytest mais rápido
 
 Type: task
-Status: claimed
+Status: resolved
 Blocked by: —
 Skills: `implement`, `tdd`; apoio: `diagnosing-bugs` (para medir)
 Modelo recomendado: Sonnet
@@ -18,7 +18,7 @@ A suíte do backend termina bem mais rápido, local e no CI, sem perder o isolam
 - [x] Medição antes (`--durations` e tempo total, local e no CI) registrada aqui (local; o CI, abaixo)
 - [x] Os testes continuam isolados: a suíte inteira verde, e testes que dependem de banco limpo verdes isolados e em ordem trocada
 - [x] O teste que confere migrations (se houver) continua partindo de um banco vazio
-- [ ] Medição depois registrada aqui, com o tempo do passo no CI (local feito; o tempo do passo no CI sai do primeiro run do PR e fica a anotar)
+- [x] Medição depois registrada aqui, com o tempo do passo no CI
 - [x] README atualizado se o jeito de rodar os testes mudar
 
 ## Medição
@@ -35,4 +35,6 @@ Postgres local 16, 4 núcleos, 943 testes. As mesmas 12 falhas aparecem antes e 
 - `tests/test_isolamento_do_banco.py`: suja dados e esquema do banco do teste e confere que um banco novo vem limpo e migrado.
 - `pyproject.toml`: `pytest-xdist` e `addopts = "-n auto"`. `tests/test_lancamentos.py`: id fixo no parametrize (UUID aleatório quebra a coleta do xdist).
 
-Fica `claimed` até o tempo do passo no CI ser anotado (antes: ~5,5 min segundo a spec). Sobra de bancos `financial_app_t<pid>_*` só se o processo for morto no meio; apague com `DROP DATABASE`.
+- **CI (PR 598)**: o passo "Backend, lint e testes" levou 2 min 10 s (`uv sync`, ruff e pytest com xdist), contra ~5,5 min do pytest sozinho antes, segundo a spec. O passo termina em falha só pelas 12 falhas do ticket 232 (datas fixas), que a `main` já tem.
+
+Também ficou fora: sobra de bancos Sobra de bancos `financial_app_t<pid>_*` só se o processo for morto no meio; apague com `DROP DATABASE`.

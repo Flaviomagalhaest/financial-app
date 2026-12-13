@@ -16,7 +16,7 @@ Achar por que estes testes falham e corrigir a causa (código ou teste):
 - `tests/test_categorias_e_tags.py::test_juntar_tags_leva_as_da_recorrencia_e_do_parcelamento`: `POST /api/recorrencias` devolve 422 em vez de 201.
 - 11 testes de `tests/test_edicao_em_lote_nas_partes.py`: `parcelas(...)` devolve 1 parcela onde o teste espera 3.
 
-Hipótese não verificada: dependem da data de hoje (datas fixas já no passado ou `vezes` que cruza o fim do ano). Confirmar se o CI da `main` também falha; se não falha, a diferença é o ambiente.
+Evidência: o CI do PR 598 (2026-12-13) falha nos mesmos 12, igual à suíte local antes da mudança do 225; o último CI verde da `main` é de 2026-11-09. Os testes usam datas fixas (ex.: `recorrencia` com `inicio: 2026-11-10`) e o app trata de modo especial ocorrências "antes de hoje" (`app/recorrencias.py`). Hipótese mais provável, ainda não confirmada: o relógio passou das datas dos testes. Confirmar com um relógio fixo (ou datas relativas a hoje).
 
 ## Checklist
 
